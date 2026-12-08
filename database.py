@@ -54,7 +54,7 @@ def find_game(db_file, game_id):
 
 
 def team_season_names(db_file):
-    """Return all team_season strings so tools can detect team names inside a sentence."""
+    """Return all team_season strings so tools and dropdowns can list available teams."""
     sql = "SELECT team_season FROM team_power_ratings ORDER BY year DESC, team ASC"
     rows = query_all(db_file, sql)
     return [row["team_season"] for row in rows]
@@ -110,6 +110,27 @@ def log_simulation_run(
 
 
 # --- 3. CHANGE REQUESTS & STAFF REVIEW ---
+def ratings_by_conference(db_file):
+    """Return team counts and average power ratings grouped by conference."""
+    sql = (
+        "SELECT conference, COUNT(*) AS teams, "
+        "ROUND(AVG(power_rating), 2) AS avg_rating "
+        "FROM team_power_ratings "
+        "GROUP BY conference "
+        "ORDER BY avg_rating DESC"
+    )
+    return query_all(db_file, sql)
+
+
+def set_team_rating(db_file, team_season, power_rating):
+    """Set the power_rating for one team_season in team_power_ratings."""
+    change(
+        db_file,
+        "UPDATE team_power_ratings SET power_rating = ? WHERE team_season = ?",
+        (float(power_rating), team_season),
+    )
+
+
 def add_change_request(
     db_file, requester_name, request_type, target_team_season, proposed_payload
 ):

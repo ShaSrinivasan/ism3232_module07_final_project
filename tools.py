@@ -29,10 +29,12 @@ class GridironTools:
         return str(arguments.get(key, "")).strip()
 
     def words(self, text):
-        """Return text in lower case as whole words, without ?.!,# around each word."""
+        """Return text in lower case as whole words, without ?.!,#'s around each word."""
         cleaned = []
         for word in text.lower().split():
-            cleaned.append(word.strip("?.!,#"))
+            word = word.strip("?.!,#\"'“”‘’")
+            word = word.removesuffix("'s").removesuffix("’s")
+            cleaned.append(word)
         return " " + " ".join(cleaned) + " "
 
     def customer_said(self, history, text):
@@ -44,10 +46,20 @@ class GridironTools:
         return False
 
     # --- INTERNAL MATCHING HELPERS ---
+    def _all_known_team_seasons(self):
+        """Return all known team_season strings from both ratings and games, longest first."""
+        candidates = set(database.team_season_names(self.db_file))
+        for g in database.query_all(
+            self.db_file, "SELECT DISTINCT year, home_team, away_team FROM games"
+        ):
+            candidates.add(f"{g['year']} {g['home_team']}")
+            candidates.add(f"{g['year']} {g['away_team']}")
+        return sorted(candidates, key=len, reverse=True)
+
     def _extract_team_season(self, text):
         """Find a known team_season (e.g. '2003 Florida State') inside a whole sentence."""
         haystack = self.words(text)
-        for candidate in database.team_season_names(self.db_file):
+        for candidate in self._all_known_team_seasons():
             if self.words(candidate) in haystack:
                 return candidate
         return text.strip()
@@ -55,16 +67,8 @@ class GridironTools:
     def _extract_all_team_seasons(self, text):
         """Return all known team_season strings found in text, ordered by appearance."""
         haystack = self.words(text)
-        candidates = set(database.team_season_names(self.db_file))
-        for g in database.query_all(
-            self.db_file, "SELECT year, home_team, away_team FROM games"
-        ):
-            candidates.add(f"{g['year']} {g['home_team']}")
-            candidates.add(f"{g['year']} {g['away_team']}")
-
         matches = []
-        # Sort longest-first so longer names match before shorter substrings
-        for candidate in sorted(candidates, key=len, reverse=True):
+        for candidate in self._all_known_team_seasons():
             token = self.words(candidate)
             idx = haystack.find(token)
             if idx != -1:
@@ -127,8 +131,8 @@ class GridironTools:
         """Simulate a transplanted team playing another team's schedule across 10,000 seasons.
 
         Args:
-            team_season: The historical team to transplant (e.g. '2003 Florida State').
-            target_schedule: The target team-season schedule to play (e.g. '2024 Alabama').
+            team_season: The historical team to transplant (e.g. '1980 Notre Dame').
+            target_schedule: The target team-season schedule to play (e.g. '2001 Miami').
         """
         if team_season.strip() == target_schedule.strip():
             found = self._extract_all_team_seasons(team_season)
@@ -137,6 +141,19 @@ class GridironTools:
         else:
             src_matched = self._extract_team_season(team_season)
             tgt_matched = self._extract_team_season(target_schedule)
+
+        # If Ollama swapped the arguments (e.g. put the schedule team first), detect and swap back
+        tgt_parts = tgt_matched.split(" ", 1)
+        src_parts = src_matched.split(" ", 1)
+        if (
+            len(tgt_parts) == 2
+            and tgt_parts[0].isdigit()
+            and not database.get_team_schedule(self.db_file, int(tgt_parts[0]), tgt_parts[1])
+            and len(src_parts) == 2
+            and src_parts[0].isdigit()
+            and database.get_team_schedule(self.db_file, int(src_parts[0]), src_parts[1])
+        ):
+            src_matched, tgt_matched = tgt_matched, src_matched
 
         src_row = database.find_team_rating(self.db_file, src_matched)
         if not src_row:
@@ -167,10 +184,16 @@ class GridironTools:
             expected_wins += _norm_cdf(spread / 13.5)
 
         avg_losses = len(games) - expected_wins
+        opp_list = ", ".join(
+            f"Wk {g['week']} ({'vs' if g['home_team'] == replaced_team else '@'} "
+            f"{g['away_team'] if g['home_team'] == replaced_team else g['home_team']})"
+            for g in games
+        )
         return (
             f"10,000-season simulation of {src_row['team_season']} playing "
-            f"{target_year} {replaced_team}'s {len(games)}-game schedule: "
-            f"Projected average record {expected_wins:.1f} W - {avg_losses:.1f} L."
+            f"{target_year} {replaced_team}'s {len(games)}-game schedule [{opp_list}]: "
+            f"Projected average record {expected_wins:.1f} W - {avg_losses:.1f} L. "
+            f"(Note: Model simulates win probabilities only, not individual game scores.)"
         )
 
     # --- CHANGE TOOL & CHECK REQUEST ---
@@ -232,7 +255,6 @@ class GridironTools:
         )
 
     # --- RUN DOOR ---
-    # --- RUN DOOR ---
     def run(self, name, arguments, history):
         """Dispatch a tool call by name with cleaned arguments and conversation history check."""
         if name == "look_up_team_rating":
@@ -284,7 +306,6 @@ class GridironTools:
             if not self.customer_said(history, matched):
                 return f"The customer has not given '{matched}' in the conversation."
 
-            # Extract numeric rating to check that the customer actually stated that number
             rating_token = None
             for token in str(raw_rating).replace(",", " ").split():
                 try:

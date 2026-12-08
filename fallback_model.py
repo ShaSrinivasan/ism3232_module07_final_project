@@ -3,16 +3,22 @@
 
 
 class FallbackModel:
-    """Ask the first model. If it has no answer, ask the second one."""
+    """Try the primary model first, and fall back to the backup model if it fails or returns nothing."""
 
-    def __init__(self, first, second):
-        """Store the two models, in the order they are asked."""
-        self.first = first
-        self.second = second
+    def __init__(self, primary, backup):
+        self.primary = primary
+        self.backup = backup
 
     def decide(self, instructions, history, tools):
-        """Return the first model's decision, or the second's if the first has none."""
-        decision = self.first.decide(instructions, history, tools)
-        if decision is None:
-            return self.second.decide(instructions, history, tools)
+        """Return the primary model's decision, or the backup's if the primary errors or is silent."""
+        try:
+            decision = self.primary.decide(instructions, history, tools)
+        except Exception:
+            return self.backup.decide(instructions, history, tools)
+
+        if not isinstance(decision, dict) or (
+            not decision.get("text") and not decision.get("tool")
+        ):
+            return self.backup.decide(instructions, history, tools)
+
         return decision

@@ -9,7 +9,7 @@ College Football Data Solutions (CFDS) serves college football fans, researchers
 - The Staff tab: staff (CFDS data analysts and administrators)
 
 ## Tables
-- `team_power_ratings`: `team_season TEXT PRIMARY KEY, year INTEGER, team TEXT, conference TEXT, off_sp_z REAL, def_sp_z REAL, margin_z REAL, power_rating REAL`
+- `team_power_ratings`: `team_season TEXT PRIMARY KEY, year INTEGER, team TEXT, conference TEXT, z_off REAL, z_def REAL, z_mov REAL, power_rating REAL`
   - Example row: `("2003 Florida State", 2003, "Florida State", "ACC", 1.45, 1.72, 1.81, 16.30)`
 - `games`: `game_id INTEGER PRIMARY KEY, year INTEGER, week INTEGER, home_team TEXT, away_team TEXT, home_points INTEGER, away_points INTEGER, neutral_site INTEGER`
   - Example row: `(200301, 2003, 1, "North Carolina", "Florida State", 0, 37, 0)`

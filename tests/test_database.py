@@ -13,8 +13,14 @@ def test_create_tables_twice_adds_no_duplicate_rows(tmp_path):
     database.create_tables(db_file)
 
     ratings = database.all_team_ratings(db_file)
-    assert len(ratings) == 1
-    assert ratings[0]["team_season"] == "2003 Florida State"
+    assert len(ratings) == 5
+    assert {r["team_season"] for r in ratings} == {
+        "2001 Miami",
+        "2003 Florida State",
+        "1980 Notre Dame",
+        "2024 Alabama",
+        "2024 Georgia"
+    }
     assert len(database.waiting_requests(db_file)) == 0
 
 
@@ -29,7 +35,7 @@ def test_find_team_rating_needs_the_exact_id(tmp_path):
     # Partial, lowercase, or nonexistent IDs return None
     assert database.find_team_rating(db_file, "Florida State") is None
     assert database.find_team_rating(db_file, "2003 florida state") is None
-    assert database.find_team_rating(db_file, "2001 Miami") is None
+    assert database.find_team_rating(db_file, "1995 Nebraska") is None
 
 
 def test_sql_in_a_team_id_is_just_text(tmp_path):
@@ -122,3 +128,29 @@ def test_reject_changes_nothing_and_cannot_be_approved_later(tmp_path):
         database.find_team_rating(db_file, "2003 Florida State")["power_rating"]
         == original_rating
     )
+
+def test_ratings_by_conference_counts_teams(tmp_path):
+    db_file = make_db(tmp_path)
+    report = database.ratings_by_conference(db_file)
+    counts = {row["conference"]: row["teams"] for row in report}
+    expected = {}
+    for team in database.all_team_ratings(db_file):
+        conf = team["conference"]
+        expected[conf] = expected.get(conf, 0) + 1
+    assert counts == expected
+    assert sum(counts.values()) == 5
+
+
+def test_set_team_rating(tmp_path):
+    db_file = make_db(tmp_path)
+    database.set_team_rating(db_file, "2003 Florida State", 19.75)
+    updated = database.find_team_rating(db_file, "2003 Florida State")
+    assert updated["power_rating"] == 19.75
+
+
+def test_set_team_rating_leaves_other_rows_alone(tmp_path):
+    db_file = make_db(tmp_path)
+    other_before = database.find_team_rating(db_file, "1980 Notre Dame")["power_rating"]
+    database.set_team_rating(db_file, "2003 Florida State", 19.75)
+    other_after = database.find_team_rating(db_file, "1980 Notre Dame")["power_rating"]
+    assert other_after == other_before

@@ -60,19 +60,26 @@ CREATE INDEX IF NOT EXISTS idx_ratings_year ON team_power_ratings(year);
 CREATE INDEX IF NOT EXISTS idx_games_year_teams ON games(year, home_team, away_team);
 CREATE INDEX IF NOT EXISTS idx_change_requests_status ON change_requests(status);
 
+
+
 -- Sample seed rows for testing lookups
 INSERT OR IGNORE INTO team_power_ratings (
     year, team, conference, sp_overall, sp_offense, sp_defense,
     margin, z_off, z_def, z_mov, composite_z, power_rating, team_season
-) VALUES (
-    2003, 'Florida State', 'ACC', 24.1, 34.8, 10.7,
-    19.4, 1.42, 1.85, 1.61, 1.63, 16.30, '2003 Florida State'
-);
+) VALUES
+    (2003, 'Florida State', 'ACC',      24.1, 34.8, 10.7, 19.4, 1.42, 1.85, 1.61, 1.63, 16.30, '2003 Florida State'),
+    (1980, 'Notre Dame',    'Ind',      21.5, 28.4,  6.9, 16.2, 1.15, 1.82, 1.38, 1.45, 14.64, '1980 Notre Dame'),
+    (2001, 'Miami',         'Big East', 34.2, 42.6,  8.4, 33.4, 2.15, 2.35, 2.42, 2.31, 22.84, '2001 Miami'),
+    (2024, 'Alabama',       'SEC',      26.8, 39.1, 12.3, 21.0, 1.78, 1.64, 1.72, 1.71, 17.10, '2024 Alabama'),
+    (2024, 'Georgia',       'SEC',      27.4, 37.5, 10.1, 20.5, 1.65, 1.88, 1.69, 1.74, 17.40, '2024 Georgia');
 
 INSERT OR IGNORE INTO games (
     game_id, year, week, home_team, home_conf, home_points,
     away_team, away_conf, away_points, neutral_site
-) VALUES (
-    1042, 2024, 5, 'Alabama', 'SEC', 41, 'Georgia', 'SEC', 34, 0
-);
-
+) VALUES
+    (1042, 2024, 5,  'Alabama',        'SEC',      41, 'Georgia',       'SEC',      34, 0),
+    (2001, 2001, 1,  'Penn State',     'Big Ten',   7, 'Miami',         'Big East', 33, 0),
+    (2002, 2001, 2,  'Miami',          'Big East', 61, 'Rutgers',       'Big East',  0, 0),
+    (2003, 2001, 4,  'Pittsburgh',     'Big East', 21, 'Miami',         'Big East', 43, 0),
+    (2004, 2001, 6,  'Florida State',  'ACC',      27, 'Miami',         'Big East', 49, 0),
+    (2005, 2001, 13, 'Virginia Tech',  'Big East', 24, 'Miami',         'Big East', 26, 0);
