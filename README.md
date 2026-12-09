@@ -1,6 +1,6 @@
 # College Football Data Solutions Support Agent
 
-[![Demo video](https://youtu.be/XkHTIhrHqog?si=LIhSqvRN67uVCUyL)]
+[![Demo video](https://img.youtube.com/vi/XkHTIhrHqog/0.jpg)](https://www.youtube.com/watch?v=XkHTIhrHqog)
 
 ## What it does
 College Football Data Solutions (CFDS) provides historical college football analytics, era-adjusted team power ratings, regular-season schedules (1970–2025), and 10,000-season conference realignment simulations. The support agent, **CJ**, answers customer questions about team ratings and schedules, runs historical realignment simulations, files power rating override requests for staff review, and checks the status of pending requests. The Streamlit app also includes an **Explore** tab for interactive realignment simulations and dataset filtering, plus a **Staff** tab for reviewing override requests and directly updating team ratings.
