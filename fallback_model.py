@@ -13,7 +13,7 @@ class FallbackModel:
         """Return the primary model's decision, or the backup's if the primary errors or is silent."""
         try:
             decision = self.primary.decide(instructions, history, tools)
-        except Exception:
+        except Exception:  # noqa: BLE001
             return self.backup.decide(instructions, history, tools)
 
         if not isinstance(decision, dict) or (

@@ -40,6 +40,18 @@ def create_tables(db_file, schema_file="schema.sql"):
         conn.commit()
 
 
+def reset_database(db_file):
+    """Delete all four tables, then build them again from schema.sql."""
+    conn = sqlite3.connect(db_file)
+    conn.execute("DROP TABLE IF EXISTS change_requests")
+    conn.execute("DROP TABLE IF EXISTS simulation_runs")
+    conn.execute("DROP TABLE IF EXISTS games")
+    conn.execute("DROP TABLE IF EXISTS team_power_ratings")
+    conn.commit()
+    conn.close()
+    create_tables(db_file)
+
+
 # --- 2. BUSINESS LOOKUPS (Matches find_order & product_names) ---
 def find_team_rating(db_file, team_season):
     """Lookup a single team-season rating row by its unique team_season label."""

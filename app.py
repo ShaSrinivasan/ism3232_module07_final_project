@@ -3,7 +3,9 @@
 
 import json
 import math
+import shutil
 import sqlite3
+import tempfile
 
 import numpy as np
 import pandas as pd
@@ -28,6 +30,16 @@ from settings import DB_FILE, INSTRUCTIONS, MODEL_NAME
 from tools import GridironTools
 
 st.set_page_config(page_title="College Football Data Solutions (CFDS)", layout="wide")
+
+if "session_db" not in st.session_state:
+    with tempfile.NamedTemporaryFile(
+        prefix="session_", suffix=".db", delete=False
+    ) as tmp:
+        session_path = tmp.name
+    shutil.copyfile(DB_FILE, session_path)
+    st.session_state.session_db = session_path
+
+active_db = st.session_state.session_db
 
 COURSE_MODEL = "Course model, keyword rules if it is down"
 KEYWORDS_ONLY = "Keyword rules only (no AI)"
@@ -114,7 +126,7 @@ def run_monte_carlo(schedule_df, n_sims=10000, seed=42):
     return draws.sum(axis=1)
 
 
-create_tables(DB_FILE)
+create_tables(active_db)
 st.title("College Football Data Solutions (CFDS)")
 
 choice = st.sidebar.radio("Model", [COURSE_MODEL, KEYWORDS_ONLY])
@@ -124,10 +136,16 @@ st.sidebar.caption(
 )
 
 if "bot" not in st.session_state:
-    tools = GridironTools(DB_FILE)
+    tools = GridironTools(active_db)
     st.session_state.bot = SupportChatbot("CJ", INSTRUCTIONS, tools, KeywordModel())
 bot = st.session_state.bot
 bot.model = make_model(choice)
+
+if st.sidebar.button("Reset Demo Session"):
+    shutil.copyfile(DB_FILE, active_db)
+    bot.history.clear()
+    st.session_state.notice = "Session database reset to clean 1970–2025 master data."
+    st.rerun()
 
 chat_tab, explore_tab, staff_tab = st.tabs(["Chat", "Explore", "Staff"])
 
@@ -150,7 +168,7 @@ with explore_tab:
         "Drop any historical CFB team into another era's schedule and simulate **10,000 seasons**."
     )
 
-    all_rows = all_team_ratings(DB_FILE)
+    all_rows = all_team_ratings(active_db)
     ratings_df = pd.DataFrame(all_rows)
 
     if not ratings_df.empty:
@@ -180,11 +198,13 @@ with explore_tab:
         )
 
         schedule_df = build_swapped_schedule_df(
-            DB_FILE, int(target_year), replaced_team, transplant_rating
+            active_db, int(target_year), replaced_team, transplant_rating
         )
 
         if schedule_df.empty:
-            st.warning(f"No regular-season games found in cfds.db for {target_year} {replaced_team}.")
+            st.warning(
+                f"No regular-season games found in cfds.db for {target_year} {replaced_team}."
+            )
         else:
             sim_wins = run_monte_carlo(schedule_df, n_sims=10000)
 
@@ -218,7 +238,7 @@ with explore_tab:
                 y="Probability (%)",
                 text=win_counts["Probability (%)"].round(1).astype(str) + "%",
             )
-            fig.update_layout(xaxis=dict(dtick=1))
+            fig.update_layout(xaxis={"dtick": 1})
             st.plotly_chart(fig, width="stretch")
 
             # --- GAME-BY-GAME TABLE ---
@@ -263,10 +283,10 @@ with staff_tab:
         del st.session_state.notice
 
     st.subheader("Conference Ratings Report")
-    st.dataframe(ratings_by_conference(DB_FILE), width="stretch", hide_index=True)
+    st.dataframe(ratings_by_conference(active_db), width="stretch", hide_index=True)
 
     st.subheader("Edit Team Power Rating")
-    names = team_season_names(DB_FILE)
+    names = team_season_names(active_db)
     if names:
         with st.form("edit_rating_form"):
             selected_team = st.selectbox("Team-Season", names)
@@ -278,14 +298,14 @@ with staff_tab:
                 step=0.01,
             )
             if st.form_submit_button("Save Rating"):
-                set_team_rating(DB_FILE, selected_team, new_rating)
+                set_team_rating(active_db, selected_team, new_rating)
                 st.session_state.notice = (
                     f"Updated {selected_team} to {new_rating:+.2f}."
                 )
                 st.rerun()
 
     st.subheader("Pending Rating Override Requests")
-    pending = waiting_requests(DB_FILE)
+    pending = waiting_requests(active_db)
     if not pending:
         st.write("Nothing is waiting.")
     else:
@@ -306,11 +326,11 @@ with staff_tab:
                 f"(by {request['requester_name']})"
             )
             if approve_col.button("Approve", key=f"approve_{req_id}"):
-                st.session_state.notice = approve_request(DB_FILE, req_id)
+                st.session_state.notice = approve_request(active_db, req_id)
                 st.rerun()
             if reject_col.button("Reject", key=f"reject_{req_id}"):
-                st.session_state.notice = reject_request(DB_FILE, req_id)
+                st.session_state.notice = reject_request(active_db, req_id)
                 st.rerun()
 
     st.subheader("All Team Power Ratings")
-    st.dataframe(all_team_ratings(DB_FILE), width="stretch", hide_index=True)
+    st.dataframe(all_team_ratings(active_db), width="stretch", hide_index=True)

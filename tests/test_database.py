@@ -19,7 +19,7 @@ def test_create_tables_twice_adds_no_duplicate_rows(tmp_path):
         "2003 Florida State",
         "1980 Notre Dame",
         "2024 Alabama",
-        "2024 Georgia"
+        "2024 Georgia",
     }
     assert len(database.waiting_requests(db_file)) == 0
 
@@ -128,6 +128,7 @@ def test_reject_changes_nothing_and_cannot_be_approved_later(tmp_path):
         database.find_team_rating(db_file, "2003 Florida State")["power_rating"]
         == original_rating
     )
+
 
 def test_ratings_by_conference_counts_teams(tmp_path):
     db_file = make_db(tmp_path)

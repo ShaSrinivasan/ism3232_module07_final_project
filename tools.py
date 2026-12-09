@@ -148,10 +148,14 @@ class GridironTools:
         if (
             len(tgt_parts) == 2
             and tgt_parts[0].isdigit()
-            and not database.get_team_schedule(self.db_file, int(tgt_parts[0]), tgt_parts[1])
+            and not database.get_team_schedule(
+                self.db_file, int(tgt_parts[0]), tgt_parts[1]
+            )
             and len(src_parts) == 2
             and src_parts[0].isdigit()
-            and database.get_team_schedule(self.db_file, int(src_parts[0]), src_parts[1])
+            and database.get_team_schedule(
+                self.db_file, int(src_parts[0]), src_parts[1]
+            )
         ):
             src_matched, tgt_matched = tgt_matched, src_matched
 
