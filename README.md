@@ -6,7 +6,7 @@
 College Football Data Solutions (CFDS) provides historical college football analytics, era-adjusted team power ratings, regular-season schedules (1970–2025), and 10,000-season conference realignment simulations. The support agent, **CJ**, answers customer questions about team ratings and schedules, runs historical realignment simulations, files power rating override requests for staff review, and checks the status of pending requests. The Streamlit app also includes an **Explore** tab for interactive realignment simulations and dataset filtering, plus a **Staff** tab for reviewing override requests and directly updating team ratings.
 
 ## How to run it
-All commands were run locally on my own laptop (WSL Ubuntu) with Ollama serving `granite4.1:3b` (no borrowed machine was used).
+All commands were run locally on my own laptop (WSL Ubuntu) with Ollama serving `granite4.1:3b`.
 
 ```bash
 # 1. Create and activate the virtual environment
